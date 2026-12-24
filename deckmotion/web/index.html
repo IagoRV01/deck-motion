@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>deck-motion</title>
+<style>
+  :root { --sky:#1f3d52; --ground:#372b21; --ink:#f3efe6; --soft:#b9c0c4; --mark:#ffb52e; --go:#6fc48a; --stop:#e8604c; --panel:#15191c; --track:#2a3035 }
+  * { box-sizing:border-box; margin:0; user-select:none; -webkit-user-select:none }
+  body { height:100vh; overflow:hidden; background:var(--panel); color:var(--ink); touch-action:manipulation;
+         font:18px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; display:grid; grid-template-rows:1fr auto }
+  body.driving { cursor:none }
+  main { position:relative; min-height:0; overflow:hidden }
+  svg { position:absolute; inset:0; width:100%; height:100% }
+  .pedal { position:absolute; bottom:24px; width:44px; height:62%; background:#0006; border-radius:4px; overflow:hidden }
+  .pedal i { position:absolute; inset:0; transform-origin:bottom; transform:scaleY(0) }
+  #brake { left:24px } #brake i { background:var(--stop) }
+  #throttle { right:24px } #throttle i { background:var(--go) }
+  #dial { position:absolute; inset:0; display:grid; place-content:center; text-align:center; text-shadow:0 2px 10px #000a }
+  #speed { font-size:200px; line-height:.9; font-weight:600 }
+  #unit { color:var(--soft); font-size:24px }
+  #gear { font-size:72px; font-weight:600; line-height:1.1; color:var(--mark) }
+  #rev { width:420px; height:12px; margin:12px auto 0; background:#0006; border-radius:4px; overflow:hidden }
+  #rev i { display:block; height:100%; background:var(--ink); transform-origin:left; transform:scaleX(0) }
+  #rev.high i { background:var(--stop) }
+  #lamps { height:36px; margin-top:12px; display:flex; justify-content:center; gap:20px; font-weight:600; font-size:20px }
+  #lamps span { display:none } #lamps span.on { display:inline }
+  #wait { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:16px; text-align:center; padding:0 120px; background:#15191ccc }
+  #wait h1 { font-size:40px; line-height:1.15; text-wrap:balance } #wait p { max-width:36em; color:var(--soft); font-size:20px }
+  #warn { position:absolute; top:20px; left:0; right:0; text-align:center; font-size:22px }
+  #warn span { background:#000c; padding:8px 16px; border-radius:6px }
+  [hidden] { display:none !important }
+  footer { padding:14px 24px 18px; display:grid; gap:12px }
+  #bar { position:relative; height:22px; background:var(--track); border-radius:4px; overflow:hidden }
+  #fill { position:absolute; top:0; bottom:0; background:var(--mark) }
+  #bar::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--ink) }
+  .row { display:flex; align-items:center; gap:20px }
+  .row label { flex:1; display:flex; align-items:center; gap:16px }
+  output { min-width:3em }
+  input { flex:1; max-width:380px; height:48px; accent-color:var(--mark) }
+  button { font:inherit; font-weight:600; min-height:52px; padding:0 26px; border:0; border-radius:6px; background:var(--ink); color:#15191c; cursor:inherit }
+  button.quiet { background:var(--track); color:var(--ink) }
+  button:active { background:var(--mark); color:#15191c }
+  :focus-visible { outline:3px solid var(--mark); outline-offset:3px }
+</style>
+<main>
+  <svg viewBox="-640 -320 1280 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g id="world">
+      <rect x="-3000" y="-4000" width="6000" height="4000" fill="var(--sky)"/>
+      <rect x="-3000" y="0" width="6000" height="4000" fill="var(--ground)"/>
+      <path d="M-3000 0H3000" stroke="#f3efe666" stroke-width="3"/>
+    </g>
+  </svg>
+  <div id="dial">
+    <div id="speed">0</div>
+    <div id="unit">km/h</div>
+    <div id="gear">–</div>
+    <div id="rev"><i></i></div>
+    <div id="lamps">
+      <span data-lamp="signalLeft" style="color:var(--go)">◀</span>
+      <span data-lamp="parkingBrake" style="color:var(--stop)">Freno de mano</span>
+      <span data-lamp="lowBeam" style="color:var(--go)">Luces</span>
+      <span data-lamp="highBeam" style="color:#7db7ff">Largas</span>
+      <span data-lamp="checkEngine" style="color:var(--mark)">Motor</span>
+      <span data-lamp="signalRight" style="color:var(--go)">▶</span>
+    </div>
+  </div>
+  <div class="pedal" id="brake"><i></i></div>
+  <div class="pedal" id="throttle"><i></i></div>
+  <div id="wait"><h1></h1><p></p><button id="retry" hidden>Volver a conectar</button></div>
+  <div id="warn" role="status" hidden><span></span></div>
+</main>
+<footer>
+  <div id="bar"><div id="fill"></div></div>
+  <div class="row">
+    <label>Giro hasta el tope <input id="range" type="range" min="30" max="150" step="5"><output id="rangeText"></output></label>
+    <button id="center">Centrar (L5)</button>
+    <button id="quit" class="quiet">Salir</button>
+  </div>
+</footer>
+<script>
+  const $ = id => document.getElementById(id), body = document.body;
+  const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  const post = path => fetch(path, {method:"POST"}).catch(() => {});
+  let state = {live:false}, dragging = false, closing = false;
+
+  const source = new EventSource("/stream");
+  source.onmessage = e => state = JSON.parse(e.data);
+  source.onerror = () => state = {live:false, error:"El programa se ha cerrado"};
+
+  // En modo Escritorio, Steam convierte gatillos y botones en clics y teclas.
+  // Conduciendo solo se hace caso a los dedos.
+  const driving = () => body.classList.contains("driving");
+  let touched = 0;
+  addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") touched = performance.now(); }, true);
+  for (const type of ["pointerdown", "mousedown", "click", "keydown", "wheel"])
+    addEventListener(type, e => {
+      const finger = e.pointerType ? e.pointerType !== "mouse" : performance.now() - touched < 1000;
+      if (driving() && (type === "keydown" || type === "wheel" || !finger)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, {capture:true, passive:false});
+  addEventListener("contextmenu", e => e.preventDefault());
+
+  $("center").onclick = () => post("/recenter");
+  $("retry").onclick = () => post("/retry");
+  $("quit").onclick = () => { closing = true; post("/quit"); };
+  $("range").oninput = e => { dragging = true; set($("rangeText"), e.target.value + "°"); };
+  $("range").onchange = async e => { await post("/range/" + e.target.value); setTimeout(() => dragging = false, 200); };
+
+  const WAIT = {
+    searching: ["Buscando BeamNG…", "Abre el juego en el PC con el mod Beam-RemotePlus activado y carga un mapa. El PC y la Deck tienen que estar en la misma red."],
+    pairing: ["PC encontrado, conectando…", ""],
+    kicked: ["Desconectado desde el juego", "Alguien ha expulsado a la Deck en el panel del mod."],
+  };
+  function cover() {
+    if (closing) return ["Cerrando…", ""];
+    if (state.error || state.linkError) return [state.error || state.linkError, "Vuelve a abrir deck-motion."];
+    if (!state.live) return ["Esperando al giroscopio…", ""];
+    return WAIT[state.link];
+  }
+
+  (function draw() {
+    requestAnimationFrame(draw);
+    const c = cover();
+    $("wait").hidden = !c; $("dial").hidden = !!c;
+    body.classList.toggle("driving", !c);
+    if (c) { set($("wait").children[0], c[0]); set($("wait").children[1], c[1]); }
+    $("retry").hidden = state.link !== "kicked" || closing;
+    if (!state.live) return;
+
+    // La pantalla gira con tus manos: el dial gira al revés para quedar siempre derecho.
+    $("world").setAttribute("transform", `rotate(${-state.wheel}) translate(0 ${-state.pitch * 5})`);
+    $("dial").style.transform = `rotate(${-state.wheel}deg)`;
+    $("fill").style.left = `${50 + Math.min(0, state.steering) * 50}%`;
+    $("fill").style.width = `${Math.abs(state.steering) * 50}%`;
+    $("throttle").firstChild.style.transform = `scaleY(${state.throttle})`;
+    $("brake").firstChild.style.transform = `scaleY(${state.brake})`;
+    if (!dragging) { $("range").value = state.range; set($("rangeText"), state.range + "°"); }
+    $("warn").hidden = state.reliable || !!c;
+    set($("warn").firstChild, "Levanta un poco la Deck: tumbada no se puede medir el volante");
+
+    const car = state.car || {};
+    set($("speed"), String(Math.round(Math.abs(car.airspeed ?? car.speed ?? 0) * 3.6)));
+    set($("gear"), String(car.gear ?? "–"));
+    const rev = car.maxRpm ? Math.min(1, Math.max(0, car.rpm / car.maxRpm)) : 0;
+    $("rev").firstChild.style.transform = `scaleX(${rev})`;
+    $("rev").classList.toggle("high", !!car.shiftLight || rev > .92);
+    for (const lamp of document.querySelectorAll("[data-lamp]")) lamp.classList.toggle("on", !!car[lamp.dataset.lamp]);
+  })();
+</script>
+</html>
