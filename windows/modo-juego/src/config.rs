@@ -10,8 +10,6 @@ pub struct Config {
     pub espera: u32,
     /// Texto que identifica la ventana de Big Picture.
     pub titulo: String,
-    /// Poner los marcos de cristal al cargar el escritorio.
-    pub marcos: bool,
     /// Programas que se abren junto al modo juego.
     pub arrancar: Vec<String>,
     /// Programas que se instalan en el primer inicio de cada cuenta.
@@ -24,7 +22,6 @@ impl Default for Config {
             escritorio_detras: false,
             espera: 90,
             titulo: "Big Picture".into(),
-            marcos: false,
             arrancar: vec![],
             instalar: vec![],
         }
@@ -49,7 +46,6 @@ impl Config {
                 "escritorio_detras" => c.escritorio_detras = valor.eq_ignore_ascii_case("true"),
                 "espera" => c.espera = valor.parse().unwrap_or(c.espera),
                 "titulo" => c.titulo = valor.into(),
-                "marcos" => c.marcos = valor.eq_ignore_ascii_case("true"),
                 "arrancar" => c.arrancar.push(valor.into()),
                 "instalar" => c.instalar.push(valor.into()),
                 _ => {}
@@ -71,9 +67,9 @@ mod tests {
     #[test]
     fn lee_todo_y_conserva_el_orden() {
         let c = Config::interpretar(
-            "\u{feff}escritorio_detras=True\r\nespera=20\r\ntitulo=Grande\r\nmarcos=True\r\narrancar=a.exe\r\narrancar=b.exe -x=1\r\ninstalar=d.exe -s\r\n",
+            "\u{feff}escritorio_detras=True\r\nespera=20\r\ntitulo=Grande\r\narrancar=a.exe\r\narrancar=b.exe -x=1\r\ninstalar=d.exe -s\r\n",
         );
-        assert!(c.escritorio_detras && c.marcos);
+        assert!(c.escritorio_detras);
         assert_eq!((c.espera, c.titulo.as_str()), (20, "Grande"));
         assert_eq!(c.arrancar, ["a.exe", "b.exe -x=1"]);
         assert_eq!(c.instalar, ["d.exe -s"]);

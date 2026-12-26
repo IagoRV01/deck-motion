@@ -28,11 +28,12 @@ if (Test-Path -LiteralPath "$raiz\fastfetch\fastfetch.exe") {
 
 $shell = New-Object -ComObject WScript.Shell
 foreach ($a in @(
-        @{ Nombre = 'Modo juego'; Orden = 'juego'; Icono = 'modo-juego' },
-        @{ Nombre = 'Cambiar arranque'; Orden = 'arranque'; Icono = 'cambiar-arranque' })) {
+        @{ Nombre = 'Modo juego'; Programa = 'deck-modo'; Orden = 'juego'; Icono = 'modo-juego' },
+        @{ Nombre = 'Cambiar arranque'; Programa = 'deck-modo'; Orden = 'arranque'; Icono = 'cambiar-arranque' },
+        @{ Nombre = 'Widgets'; Programa = 'deck-cristal'; Orden = 'widgets'; Icono = 'widgets' })) {
     foreach ($sitio in "$env:PUBLIC\Desktop", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs") {
         $lnk = $shell.CreateShortcut("$sitio\$($a.Nombre).lnk")
-        $lnk.TargetPath = "$raiz\deck-modo.exe"
+        $lnk.TargetPath = "$raiz\$($a.Programa).exe"
         $lnk.Arguments = $a.Orden
         $lnk.IconLocation = "$raiz\iconos\$($a.Icono).ico"
         $lnk.Save()

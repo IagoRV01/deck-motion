@@ -78,8 +78,12 @@ function Get-Ajustes($Cfg, [string]$Soft, [string]$Sis, [string]$Usu) {
     New-Ajuste "$Soft\Microsoft\Windows\CurrentVersion\Explorer\Advanced" 'UseOLEDTaskbarTransparency' $cristal
     # Opacidad de la consola, de 77 a 255.
     New-Ajuste "$($Usu -replace '\\Software$')\Console" 'WindowAlpha' $(if ($cristal) { 218 } else { 255 })
-    # Sin marcos, la orden «salir» no hace nada y sustituye a la anterior.
-    New-Ajuste "$cv\Run" 'DeckCristal' $(if ($Cfg.Marcos) { 'C:\DeckWindows\deck-cristal.exe' } else { 'C:\DeckWindows\deck-cristal.exe salir' }) 'REG_SZ'
+    New-Ajuste "$cv\Run" 'DeckCristal' 'C:\DeckWindows\deck-cristal.exe' 'REG_SZ'
+    # «Widgets» al pulsar con el botón derecho en el escritorio.
+    $menu = "$Soft\Classes\DesktopBackground\Shell\DeckWidgets"
+    New-Ajuste $menu 'MUIVerb' 'Widgets' 'REG_SZ'
+    New-Ajuste $menu 'Icon' 'C:\DeckWindows\iconos\widgets.ico' 'REG_SZ'
+    New-Ajuste "$menu\command" '' 'C:\DeckWindows\deck-cristal.exe widgets' 'REG_SZ'
     New-Ajuste "$cv\Explorer\Advanced" 'HideFileExt' 0
     New-Ajuste "$cv\Explorer\Advanced" 'ShowTaskViewButton' 0
     New-Ajuste "$cv\Search" 'SearchboxTaskbarMode' 0
@@ -122,7 +126,8 @@ function Set-Ajustes($Ajustes) {
         if ($a.Clave -like '*\Services\*' -and -not (Invoke-Reg query $a.Clave)) { continue }
         # PowerShell 5.1 se come los argumentos vacíos: sin /d, reg.exe escribe un valor vacío.
         $valor = @(if ("$($a.Valor)") { '/d', $a.Valor })
-        if (-not (Invoke-Reg add $a.Clave /v $a.Nombre /t $a.Tipo @valor /f)) {
+        $nombre = @(if ($a.Nombre) { '/v', $a.Nombre } else { '/ve' })
+        if (-not (Invoke-Reg add $a.Clave @nombre /t $a.Tipo @valor /f)) {
             throw "No se ha podido escribir $($a.Clave)\$($a.Nombre)."
         }
     }
@@ -177,11 +182,20 @@ function Get-ModoIni($Cfg) {
     "escritorio_detras=$($m.EscritorioDetras)"
     "espera=$($m.Espera)"
     "titulo=$($m.Titulo)"
-    "marcos=$([bool]$Cfg.Marcos)"
     foreach ($p in $m.Arrancar) { "arrancar=$p" }
     foreach ($p in $Cfg.Programas | Where-Object { $_.PorUsuario }) {
         "instalar=C:\DeckWindows\programas\$($p.Nombre).exe $($p.Argumentos)"
     }
+}
+
+# Los widgets y marcos de fábrica, que lee deck-cristal.exe.
+$Widgets = 'Tiempo', 'Reloj', 'Calendario', 'Bateria', 'Notas', 'Mundial', 'Recordatorios', 'Fotos'
+function Get-WidgetsIni($Cfg) {
+    foreach ($w in $Cfg.Widgets | Where-Object { $_ -notin $Widgets }) { throw "No existe el widget '$w'." }
+    "marcos=$([bool]$Cfg.Marcos)"
+    "widgets=$([bool]$Cfg.Widgets)"
+    "ciudad=$($Cfg.Ciudad)"
+    foreach ($w in $Cfg.Widgets) { "$($w.ToLower())=1" }
 }
 
 # Deja en Destino (C:\DeckWindows) todo lo que no se descarga.
@@ -202,6 +216,7 @@ function Copy-Imagen([string]$Repo, $Cfg, [string]$Destino) {
     $latin1 = [Text.Encoding]::GetEncoding(28591)
     $texto = [IO.File]::ReadAllText($tema, $latin1) -replace '(?m)^Wallpaper=[^\r\n]*', "Wallpaper=C:\DeckWindows\temas\$($Cfg.Fondo).jpg"
     [IO.File]::WriteAllText($tema, $texto, $latin1)
+    Get-WidgetsIni $Cfg | Out-File -LiteralPath (Join-Path $Destino 'widgets.ini') -Encoding utf8
     Get-ModoIni $Cfg | Out-File -LiteralPath (Join-Path $Destino 'modo.ini') -Encoding utf8
 }
 

@@ -115,7 +115,9 @@ try {
     Comprobar 'ancla los programas en la barra' (Test-Path "$global:foto/Users/Default/AppData/Local/Microsoft/Windows/Shell/LayoutModification.xml")
     Comprobar 'el fondo del cristal es el elegido' ((Get-Item "$d/temas/actual.jpg").Length -eq (Get-Item "$repo/imagen/temas/$($cfg.Fondo).jpg").Length)
     Comprobar 'aplica el cristal' (Hecho "reg add *EnableTransparency*/d $([int]$cfg.Cristal) *")
-    Comprobar 'lleva los marcos de cristal' ((Test-Path "$d/deck-cristal.exe") -and (Hecho 'reg add *Run /v DeckCristal*') -and ((Get-Content "$d/modo.ini") -contains "marcos=$($cfg.Marcos)"))
+    Comprobar 'lleva el cristal y los widgets' ((Test-Path "$d/deck-cristal.exe") -and (Hecho 'reg add *Run /v DeckCristal*') -and -not ($cfg.Widgets | Where-Object { (Get-Content "$d/widgets.ini") -notcontains "$($_.ToLower())=1" }))
+    Comprobar 'abre el panel desde el escritorio' (Hecho 'reg add *DeckWidgets\command /ve *deck-cristal.exe widgets*')
+    Comprobar 'hay icono para cada acceso directo' (-not (Select-String -Path "$repo/imagen/preparar.ps1" -Pattern "Icono = '([\w-]+)'" -AllMatches | ForEach-Object Matches | Where-Object { -not (Test-Path "$d/iconos/$($_.Groups[1].Value).ico") }))
     $tema = Get-Content "$global:foto/Windows/Resources/Themes/deck-$($cfg.Tema).theme"
     Comprobar 'el tema lleva el fondo elegido' ($tema -contains "Wallpaper=C:\DeckWindows\temas\$($cfg.Fondo).jpg")
     Comprobar 'lleva la letra redondeada' ((Test-Path "$global:foto/Windows/Fonts/deck-Regular.ttf") -and (Hecho "reg add *FontSubstitutes /v Segoe UI*$($cfg.Letra)*"))

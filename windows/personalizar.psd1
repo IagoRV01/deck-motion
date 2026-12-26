@@ -19,9 +19,14 @@
     # eso puede impedir que arranquen juegos con BattlEye.
     Cristal = $true
 
-    # Marcos de cristal estilo Wii en las ventanas: Explorador, consola, Bloc de notas, diálogos...
-    # Los pone deck-cristal.exe, que los quita solo mientras hay un juego abierto.
+    # Cristal líquido en las ventanas y las apps, y widgets en el escritorio. Los pone
+    # deck-cristal.exe, que lo quita todo mientras hay un juego abierto. Esto es solo lo que
+    # viene de fábrica: cada cuenta lo cambia en el panel «Widgets», y lo suyo manda.
     Marcos = $true
+    # Tiempo, Reloj, Calendario, Bateria, Notas, Mundial, Recordatorios, Fotos. Con @(), ninguno.
+    Widgets = 'Tiempo', 'Reloj', 'Calendario', 'Bateria', 'Recordatorios', 'Notas'
+    # Para el widget del tiempo. El nombre se envía a Open-Meteo. También se escribe en el panel.
+    Ciudad = ''
 
     ModoJuego = @{
         # $false ahorra la memoria del escritorio mientras juegas. Con $true funcionan

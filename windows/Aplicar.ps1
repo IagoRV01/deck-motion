@@ -36,5 +36,5 @@ if (Test-Path -LiteralPath $colores) {
     Invoke-Reg import $colores | Out-Null
 }
 # A través de Explorer para que no herede los permisos de administrador.
-if ($cfg.Marcos) { Start-Process -FilePath explorer.exe -ArgumentList $marcos }
+Start-Process -FilePath explorer.exe -ArgumentList $marcos
 Write-Host 'Listo. Reinicia la Deck para que se note todo.' -ForegroundColor Green

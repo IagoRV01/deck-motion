@@ -3,9 +3,10 @@
 Convierte la ISO oficial de Windows 10 en una preparada para la Deck: con drivers, temas,
 programas y un modo juego que arranca directo en Steam, sin cargar el escritorio.
 
-> **Sin probar todavía en una Deck.** El modo juego se ha probado en Wine con un Steam
-> simulado; los marcos de cristal, en Wine con el Bloc de notas, donde no se ve el desenfoque; el constructor, con las herramientas de Windows simuladas; y las pestañas de cristal, en
-> Firefox 162 para Linux.
+> **Sin probar todavía en una Deck ni en un Windows 10 real.** El modo juego se ha probado en Wine con un
+> Steam simulado; el cristal y los widgets, en Wine con el Bloc de notas, donde el cristal solo dobla el
+> fondo de pantalla y no las ventanas de detrás; el constructor, con las herramientas de Windows simuladas;
+> y las pestañas de cristal, en Firefox 162 para Linux.
 
 ## Qué trae
 
@@ -14,7 +15,8 @@ programas y un modo juego que arranca directo en Steam, sin cargar el escritorio
 - **Steam, Firefox (predeterminado), Discord y Fastfetch**. Edge y OneDrive, fuera
 - **Estilo Wii**: ventanas blancas y celestes, letra redondeada y pestañas de Firefox en forma de
   píldora. También hay temas noche, neón y ámbar, y el fondo se elige aparte
-- **Cristal** en las ventanas, la barra de tareas, el menú Inicio y Firefox
+- **Cristal líquido** en las ventanas y las apps, y cristal en la barra de tareas y el menú Inicio
+- **Ocho widgets** en el escritorio, con un panel para elegirlos
 - Los programas anclados en la barra de tareas, cada uno con su icono
 - Sin aplicaciones de relleno ni servicios que solo gastan memoria
 - Defender, Windows Update, la Store y Xbox se quedan: los usan los anti-cheats y Game Pass
@@ -83,16 +85,30 @@ de sonido con Windows en la Deck LCD.
 Edita `personalizar.psd1` y, en la Deck, ejecuta `.\Aplicar.ps1` como administrador. No hace
 falta reinstalar. Los programas, las apps que se quitan y Edge solo cambian en una ISO nueva.
 
+## Widgets
+
+Hay ocho: Tiempo, Reloj, Calendario, Batería, Notas, Reloj mundial, Recordatorios y Fotos. Se arrastran
+para moverlos y recuerdan el sitio. Para elegir cuáles se ven, quitarlos o volver a ponerlos, abre el
+panel **Widgets**: botón derecho en el escritorio o en un widget, o el icono del escritorio. En el mismo
+panel se apaga el cristal de las ventanas y se escribe la ciudad del tiempo.
+
+- Los que vienen puestos de fábrica se eligen en `personalizar.psd1` (`Widgets`, `Ciudad`). Lo que
+  cambies en el panel manda, y se guarda en `%APPDATA%\DeckCristal`.
+- Con ciudad puesta, el widget del tiempo envía su nombre y sus coordenadas a
+  [Open-Meteo](https://open-meteo.com). Sin ciudad no se conecta a nada.
+- Con un juego abierto desaparecen todos.
+
 ## Hasta dónde llega el cristal
 
 Windows 10 no trae cristal ni esquinas redondas para las ventanas. Los pone `deck-cristal.exe`: recorta
-la barra de título de cada ventana y coloca detrás un marco propio, con el fondo desenfocado. No
-modifica el compositor de Windows ni mete código en otros programas, y quita los marcos mientras hay
-un juego abierto. Se apaga con `Marcos = $false`.
+la barra de título de cada ventana y coloca detrás un marco propio que dobla lo que hay debajo, como una
+lente. No modifica el compositor de Windows ni mete código en otros programas, y quita los marcos
+mientras hay un juego abierto. Se apaga en el panel Widgets o con `Marcos = $false`.
 
-- **Llevan marco:** Explorador, consola, Bloc de notas, WordPad, Paint clásico y diálogos.
-- **No lo llevan:** Steam y Discord, que dibujan su propia barra; las apps de la Store y Configuración;
-  las ventanas maximizadas, y las de programas abiertos como administrador. Firefox tiene su propio cristal.
+- **Barra y borde de cristal:** Explorador, consola, Bloc de notas, WordPad, Paint clásico y diálogos.
+- **Solo borde y esquinas:** Steam, Discord, Firefox, Configuración y las apps de la Store, que dibujan su
+  propia barra. Por dentro siguen igual, salvo las pestañas de Firefox, que tienen su cristal.
+- **Nada:** las ventanas maximizadas y las de programas abiertos como administrador.
 - El Explorador pierde los botones pequeños que Windows pone en la barra de título.
 
 Los programas que cambian el compositor quedan descartados por BattlEye: Tarkov, por ejemplo,
