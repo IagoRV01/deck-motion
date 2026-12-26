@@ -19,6 +19,10 @@
     # eso puede impedir que arranquen juegos con BattlEye.
     Cristal = $true
 
+    # Marcos de cristal estilo Wii en las ventanas: Explorador, consola, Bloc de notas, diálogos...
+    # Los pone deck-cristal.exe, que los quita solo mientras hay un juego abierto.
+    Marcos = $true
+
     ModoJuego = @{
         # $false ahorra la memoria del escritorio mientras juegas. Con $true funcionan
         # también Game Pass, la barra de juegos y el teclado táctil de Windows.

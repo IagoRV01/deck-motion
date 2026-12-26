@@ -14,6 +14,12 @@ $ErrorActionPreference = 'Stop'
 if (-not (Test-Administrador)) { throw 'Abre PowerShell como administrador y vuelve a probar.' }
 
 $cfg = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'personalizar.psd1')
+$marcos = 'C:\DeckWindows\deck-cristal.exe'
+if (Test-Path -LiteralPath $marcos) {
+    # Se le pide que salga, sin matarlo, para que devuelva las barras de título a las ventanas.
+    Start-Process -FilePath $marcos -ArgumentList salir -Wait
+    Wait-Process -Name deck-cristal -Timeout 10 -ErrorAction SilentlyContinue
+}
 Copy-Imagen $PSScriptRoot $cfg 'C:\DeckWindows'
 & 'C:\DeckWindows\cristal-firefox.ps1' -Activo $cfg.Cristal
 Copy-Item -Path 'C:\DeckWindows\temas\*.theme' -Destination "$env:SystemRoot\Resources\Themes" -Force
@@ -29,4 +35,6 @@ if (Test-Path -LiteralPath $colores) {
     Start-Sleep -Seconds 5   # El tema tiene que haberse aplicado antes.
     Invoke-Reg import $colores | Out-Null
 }
+# A través de Explorer para que no herede los permisos de administrador.
+if ($cfg.Marcos) { Start-Process -FilePath explorer.exe -ArgumentList $marcos }
 Write-Host 'Listo. Reinicia la Deck para que se note todo.' -ForegroundColor Green

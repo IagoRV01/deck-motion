@@ -79,7 +79,7 @@ New-PSDrive -Name Q -PSProvider FileSystem -Root $iso -Scope Global | Out-Null
 # Crear-ISO.ps1 se copia para simular también lo que depende de permisos y de oscdimg.
 $copia = Join-Path $tmp 'windows'
 New-Item -ItemType Directory $copia | Out-Null
-Copy-Item "$repo/*" $copia -Recurse -Exclude modo-juego, tests, drivers
+Copy-Item "$repo/*" $copia -Recurse -Exclude modo-juego, cristal, tests, drivers
 Add-Content "$copia/lib.ps1" @'
 
 function Test-Administrador { $true }
@@ -115,6 +115,7 @@ try {
     Comprobar 'ancla los programas en la barra' (Test-Path "$global:foto/Users/Default/AppData/Local/Microsoft/Windows/Shell/LayoutModification.xml")
     Comprobar 'el fondo del cristal es el elegido' ((Get-Item "$d/temas/actual.jpg").Length -eq (Get-Item "$repo/imagen/temas/$($cfg.Fondo).jpg").Length)
     Comprobar 'aplica el cristal' (Hecho "reg add *EnableTransparency*/d $([int]$cfg.Cristal) *")
+    Comprobar 'lleva los marcos de cristal' ((Test-Path "$d/deck-cristal.exe") -and (Hecho 'reg add *Run /v DeckCristal*') -and ((Get-Content "$d/modo.ini") -contains "marcos=$($cfg.Marcos)"))
     $tema = Get-Content "$global:foto/Windows/Resources/Themes/deck-$($cfg.Tema).theme"
     Comprobar 'el tema lleva el fondo elegido' ($tema -contains "Wallpaper=C:\DeckWindows\temas\$($cfg.Fondo).jpg")
     Comprobar 'lleva la letra redondeada' ((Test-Path "$global:foto/Windows/Fonts/deck-Regular.ttf") -and (Hecho "reg add *FontSubstitutes /v Segoe UI*$($cfg.Letra)*"))

@@ -9,6 +9,7 @@ Iago lo personaliza pidiéndolo por chat. Responde en español.
 | Programas, apps y servicios que se quitan, tema, fondo, letra, cristal, modo juego | `personalizar.psd1` |
 | Tema de ventanas nuevo | `imagen/temas/deck-NOMBRE.theme` (cp1252, CRLF) y, si cambia las barras de título, `NOMBRE.reg` |
 | Fondo de pantalla nuevo | `imagen/temas/NOMBRE.jpg` a 2560x1600. Es independiente del tema |
+| Marcos de cristal de las ventanas | `cristal/src/` (`pintura.rs` es el aspecto; `CLASES`, qué ventanas lo llevan), y recompilar `imagen/deck-cristal.exe` |
 | Pestañas y barras de Firefox | `imagen/firefox/cristal.css` |
 | Lo anclado en la barra de tareas | `imagen/barra-de-tareas.xml` |
 | Ajustes de Windows por registro | `Get-Ajustes` en `lib.ps1`: sirve para la ISO y para `Aplicar.ps1` |
@@ -22,8 +23,9 @@ Iago lo personaliza pidiéndolo por chat. Responde en español.
 - **Siempre se acaba en un escritorio.** Si el modo juego falla, tiene que cargarse Explorer.
 - El modo juego gasta la menor memoria posible: sin dependencias nuevas si se puede evitar.
 - El tema Wii es para las ventanas y el sistema, no para el fondo de pantalla: lo pidió Iago.
-- El cristal, solo con ajustes de Windows y de Firefox. Nada que se inyecte en `dwm.exe` o en
+- El cristal, con ajustes de Windows y de Firefox o con ventanas propias. Nada que se inyecte en `dwm.exe` o en
   Explorer (DWMBlurGlass, parches de uxtheme...): puede impedir que arranque BattlEye.
+- `deck-cristal.exe` quita los marcos con un juego abierto y devuelve su barra a las ventanas al salir.
 - La elección de disco al instalar no se automatiza.
 - No se suben ISOs, instaladores ni claves de producto. El repo es público.
 - Los programas nuevos se descargan de su web oficial y se comprueba la firma o el hash.

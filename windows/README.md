@@ -4,7 +4,7 @@ Convierte la ISO oficial de Windows 10 en una preparada para la Deck: con driver
 programas y un modo juego que arranca directo en Steam, sin cargar el escritorio.
 
 > **Sin probar todavía en una Deck.** El modo juego se ha probado en Wine con un Steam
-> simulado; el constructor, con las herramientas de Windows simuladas; y las pestañas de cristal, en
+> simulado; los marcos de cristal, en Wine con el Bloc de notas, donde no se ve el desenfoque; el constructor, con las herramientas de Windows simuladas; y las pestañas de cristal, en
 > Firefox 162 para Linux.
 
 ## Qué trae
@@ -14,7 +14,7 @@ programas y un modo juego que arranca directo en Steam, sin cargar el escritorio
 - **Steam, Firefox (predeterminado), Discord y Fastfetch**. Edge y OneDrive, fuera
 - **Estilo Wii**: ventanas blancas y celestes, letra redondeada y pestañas de Firefox en forma de
   píldora. También hay temas noche, neón y ámbar, y el fondo se elige aparte
-- **Cristal** en la barra de tareas, el menú Inicio, la consola y Firefox
+- **Cristal** en las ventanas, la barra de tareas, el menú Inicio y Firefox
 - Los programas anclados en la barra de tareas, cada uno con su icono
 - Sin aplicaciones de relleno ni servicios que solo gastan memoria
 - Defender, Windows Update, la Store y Xbox se quedan: los usan los anti-cheats y Game Pass
@@ -85,10 +85,18 @@ falta reinstalar. Los programas, las apps que se quitan y Edge solo cambian en u
 
 ## Hasta dónde llega el cristal
 
-Windows 10 no permite poner cristal ni esquinas redondas en todas las ventanas. Los programas que
-lo hacen modifican el compositor de Windows, y con BattlEye eso es mala idea: Tarkov, por ejemplo,
-[no arranca con DWM_lut abierto](https://insider-gaming.com/tarkov-devs-block-filters/). Aquí solo se
-usan ajustes de Windows y de Firefox.
+Windows 10 no trae cristal ni esquinas redondas para las ventanas. Los pone `deck-cristal.exe`: recorta
+la barra de título de cada ventana y coloca detrás un marco propio, con el fondo desenfocado. No
+modifica el compositor de Windows ni mete código en otros programas, y quita los marcos mientras hay
+un juego abierto. Se apaga con `Marcos = $false`.
+
+- **Llevan marco:** Explorador, consola, Bloc de notas, WordPad, Paint clásico y diálogos.
+- **No lo llevan:** Steam y Discord, que dibujan su propia barra; las apps de la Store y Configuración;
+  las ventanas maximizadas, y las de programas abiertos como administrador. Firefox tiene su propio cristal.
+- El Explorador pierde los botones pequeños que Windows pone en la barra de título.
+
+Los programas que cambian el compositor quedan descartados por BattlEye: Tarkov, por ejemplo,
+[no arranca con DWM_lut abierto](https://insider-gaming.com/tarkov-devs-block-filters/).
 
 ## Problemas frecuentes
 
@@ -114,7 +122,7 @@ octubre de 2027. Está en Configuración > Actualización y seguridad.
 
 - `Crear-ISO.ps1` y `lib.ps1` crean la ISO. `Aplicar.ps1` actualiza una Deck ya instalada.
 - `imagen/` es lo que acaba en `C:\DeckWindows`.
-- `modo-juego/` es el código de `imagen/deck-modo.exe`.
+- `modo-juego/` es el código de `imagen/deck-modo.exe`, y `cristal/`, el de `imagen/deck-cristal.exe`.
 
       cargo build --release --target x86_64-pc-windows-gnu   # y copiar el .exe a imagen/
       pwsh tests/probar.ps1                                  # no necesita Windows

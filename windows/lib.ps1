@@ -78,6 +78,8 @@ function Get-Ajustes($Cfg, [string]$Soft, [string]$Sis, [string]$Usu) {
     New-Ajuste "$Soft\Microsoft\Windows\CurrentVersion\Explorer\Advanced" 'UseOLEDTaskbarTransparency' $cristal
     # Opacidad de la consola, de 77 a 255.
     New-Ajuste "$($Usu -replace '\\Software$')\Console" 'WindowAlpha' $(if ($cristal) { 218 } else { 255 })
+    # Sin marcos, la orden «salir» no hace nada y sustituye a la anterior.
+    New-Ajuste "$cv\Run" 'DeckCristal' $(if ($Cfg.Marcos) { 'C:\DeckWindows\deck-cristal.exe' } else { 'C:\DeckWindows\deck-cristal.exe salir' }) 'REG_SZ'
     New-Ajuste "$cv\Explorer\Advanced" 'HideFileExt' 0
     New-Ajuste "$cv\Explorer\Advanced" 'ShowTaskViewButton' 0
     New-Ajuste "$cv\Search" 'SearchboxTaskbarMode' 0
@@ -175,6 +177,7 @@ function Get-ModoIni($Cfg) {
     "escritorio_detras=$($m.EscritorioDetras)"
     "espera=$($m.Espera)"
     "titulo=$($m.Titulo)"
+    "marcos=$([bool]$Cfg.Marcos)"
     foreach ($p in $m.Arrancar) { "arrancar=$p" }
     foreach ($p in $Cfg.Programas | Where-Object { $_.PorUsuario }) {
         "instalar=C:\DeckWindows\programas\$($p.Nombre).exe $($p.Argumentos)"

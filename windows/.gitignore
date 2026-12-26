@@ -1,3 +1,4 @@
 *.iso
 /drivers/
 /modo-juego/target/
+/cristal/target/

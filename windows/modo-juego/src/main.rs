@@ -20,7 +20,7 @@ fn main() {
     match env::args().nth(1).as_deref() {
         None => al_iniciar(&cfg),
         Some("juego") => desde_escritorio(&cfg),
-        Some("escritorio") => abrir_escritorio(),
+        Some("escritorio") => abrir_escritorio(&cfg),
         Some("arranque") => cambiar_arranque(),
         Some("bienvenida") => bienvenida(&cfg),
         Some(otro) => {
@@ -43,7 +43,7 @@ fn steam() -> Option<PathBuf> {
 fn al_iniciar(cfg: &Config) {
     let abierto = steam().is_some_and(|s| Command::new(s).arg("-gamepadui").spawn().is_ok());
     if !abierto {
-        return abrir_escritorio();
+        return abrir_escritorio(cfg);
     }
     for programa in &cfg.arrancar {
         win::abrir(programa);
@@ -69,10 +69,10 @@ fn jugar(cfg: &Config) {
         win::hay_ventana(&cfg.titulo)
     });
     if !aparece {
-        return abrir_escritorio();
+        return abrir_escritorio(cfg);
     }
     if cfg.escritorio_detras {
-        abrir_escritorio();
+        abrir_escritorio(cfg);
         return win::enfocar(&cfg.titulo);
     }
     win::cerrar_escritorio();
@@ -82,7 +82,7 @@ fn jugar(cfg: &Config) {
         sleep(SEGUNDO);
         ausencias = if win::hay_ventana(&cfg.titulo) || en_partida() { 0 } else { ausencias + 1 };
     }
-    abrir_escritorio();
+    abrir_escritorio(cfg);
 }
 
 /// Steam puede ocultar Big Picture durante la partida. Se comprueba que Steam siga vivo
@@ -92,7 +92,7 @@ fn en_partida() -> bool {
         && win::leer_numero(r"Software\Valve\Steam\ActiveProcess", "pid").is_some_and(win::proceso_vivo)
 }
 
-fn abrir_escritorio() {
+fn abrir_escritorio(cfg: &Config) {
     if win::hay_escritorio() {
         return;
     }
@@ -106,6 +106,10 @@ fn abrir_escritorio() {
         sleep(SEGUNDO / 2);
         if win::hay_escritorio() {
             win::escribir_shell(shell.as_deref());
+            // Explorer solo abre los programas de inicio la primera vez en cada sesión.
+            if cfg.marcos {
+                let _ = Command::new(carpeta().join("deck-cristal.exe")).spawn();
+            }
             return;
         }
     }
