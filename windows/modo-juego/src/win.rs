@@ -2,14 +2,20 @@
 
 use std::{mem, os::windows::process::CommandExt, process::Command, ptr, thread::sleep, time::Duration};
 use windows_sys::Win32::{
-    Foundation::{GetLastError, BOOL, ERROR_ALREADY_EXISTS, HWND, LPARAM},
+    Foundation::{CloseHandle, GetLastError, BOOL, ERROR_ALREADY_EXISTS, HWND, LPARAM, WAIT_TIMEOUT},
     Graphics::Gdi::{
         ChangeDisplaySettingsW, EnumDisplaySettingsW, CDS_UPDATEREGISTRY, DEVMODEW, DISP_CHANGE_SUCCESSFUL,
         DM_DISPLAYORIENTATION, DM_PELSHEIGHT, DM_PELSWIDTH, ENUM_CURRENT_SETTINGS,
     },
     System::{
-        Registry::{RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ},
-        Threading::{CreateMutexW, GetCurrentProcess, SetProcessWorkingSetSize, CREATE_NO_WINDOW},
+        Registry::{
+            RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_DWORD,
+            RRF_RT_REG_SZ,
+        },
+        Threading::{
+            CreateMutexW, GetCurrentProcess, OpenProcess, SetProcessWorkingSetSize, WaitForSingleObject,
+            CREATE_NO_WINDOW, PROCESS_SYNCHRONIZE,
+        },
     },
     UI::WindowsAndMessaging::{
         EnumWindows, FindWindowW, GetWindowTextW, IsWindowVisible, MessageBoxW, PostMessageW, SetForegroundWindow,
@@ -55,6 +61,23 @@ pub fn leer_registro(clave: &str, nombre: &str) -> Option<String> {
     };
     let largo = (bytes as usize / 2).saturating_sub(1);
     (error == 0 && largo > 0).then(|| String::from_utf16_lossy(&buf[..largo]))
+}
+
+pub fn leer_numero(clave: &str, nombre: &str) -> Option<u32> {
+    let (clave, nombre) = (ancho(clave), ancho(nombre));
+    let (mut valor, mut bytes) = (0u32, 4u32);
+    let error = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            clave.as_ptr(),
+            nombre.as_ptr(),
+            RRF_RT_REG_DWORD,
+            ptr::null_mut(),
+            (&mut valor as *mut u32).cast(),
+            &mut bytes,
+        )
+    };
+    (error == 0).then_some(valor)
 }
 
 pub fn leer_shell() -> Option<String> {
@@ -136,6 +159,18 @@ pub fn unica_instancia() -> bool {
     unsafe {
         CreateMutexW(ptr::null(), 0, ancho("deck-modo").as_ptr());
         GetLastError() != ERROR_ALREADY_EXISTS
+    }
+}
+
+pub fn proceso_vivo(pid: u32) -> bool {
+    unsafe {
+        let proceso = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if proceso.is_null() {
+            return false;
+        }
+        let vivo = WaitForSingleObject(proceso, 0) == WAIT_TIMEOUT;
+        CloseHandle(proceso);
+        vivo
     }
 }
 

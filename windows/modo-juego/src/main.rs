@@ -80,9 +80,16 @@ fn jugar(cfg: &Config) {
     let mut ausencias = 0;
     while ausencias < AUSENCIAS {
         sleep(SEGUNDO);
-        ausencias = if win::hay_ventana(&cfg.titulo) { 0 } else { ausencias + 1 };
+        ausencias = if win::hay_ventana(&cfg.titulo) || en_partida() { 0 } else { ausencias + 1 };
     }
     abrir_escritorio();
+}
+
+/// Steam puede ocultar Big Picture durante la partida. Se comprueba que Steam siga vivo
+/// porque, si se cierra de golpe, deja el juego apuntado como abierto.
+fn en_partida() -> bool {
+    win::leer_numero(r"Software\Valve\Steam", "RunningAppID").is_some_and(|id| id != 0)
+        && win::leer_numero(r"Software\Valve\Steam\ActiveProcess", "pid").is_some_and(win::proceso_vivo)
 }
 
 fn abrir_escritorio() {

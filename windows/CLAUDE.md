@@ -1,0 +1,27 @@
+# Windows para la Steam Deck: guía para hacer cambios
+
+Iago lo personaliza pidiéndolo por chat. Responde en español.
+
+## Dónde se toca cada cosa
+
+| Petición | Dónde |
+|---|---|
+| Programas, apps y servicios que se quitan, tema, modo juego | `personalizar.psd1` |
+| Tema nuevo | `imagen/temas/deck-NOMBRE.theme` (cp1252, CRLF) y `NOMBRE.jpg` a 2560x1600 |
+| Ajustes de Windows por registro | `Get-Ajustes` en `lib.ps1`: sirve para la ISO y para `Aplicar.ps1` |
+| Lo que muestra Fastfetch | `imagen/fastfetch/` |
+| Comportamiento del modo juego | `modo-juego/src/`, y recompilar `imagen/deck-modo.exe` |
+
+## Reglas
+
+- **GTA Online tiene que funcionar.** Nada de `testsigning`, drivers sin firmar, desactivar
+  Defender ni herramientas con drivers tipo WinRing0. No se esquiva ningún anti-cheat.
+- **Siempre se acaba en un escritorio.** Si el modo juego falla, tiene que cargarse Explorer.
+- El modo juego gasta la menor memoria posible: sin dependencias nuevas si se puede evitar.
+- La elección de disco al instalar no se automatiza.
+- No se suben ISOs, instaladores ni claves de producto. El repo es público.
+- Los programas nuevos se descargan de su web oficial y se comprueba la firma o el hash.
+- Los `.ps1` y `.psd1` corren en PowerShell 5.1: UTF-8 **con BOM**.
+- El volante de BeamNG, en la raíz del repo, es independiente: no se toca desde aquí.
+
+Antes de subir cambios: `pwsh tests/probar.ps1`. Di claramente qué no se ha probado en una Deck.

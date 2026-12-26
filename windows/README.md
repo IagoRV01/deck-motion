@@ -1,0 +1,109 @@
+# Windows 10 para la Steam Deck
+
+Convierte la ISO oficial de Windows 10 en una preparada para la Deck: con drivers, temas,
+programas y un modo juego que arranca directo en Steam, sin cargar el escritorio.
+
+> **Sin probar todavía en una Deck.** El modo juego se ha probado en Wine con un Steam
+> simulado y el constructor, con las herramientas de Windows simuladas.
+
+## Qué trae
+
+- **Modo juego** en Rust: sustituye al escritorio y lo carga al salir de Big Picture. Si Steam
+  falla o no aparece, el escritorio sale igualmente
+- **Steam, Firefox (predeterminado), Discord y Fastfetch**. Edge y OneDrive, fuera
+- **Tres temas**: noche, neón y ámbar
+- Sin aplicaciones de relleno ni servicios que solo gastan memoria
+- Defender, Windows Update, la Store y Xbox se quedan: los usan los anti-cheats y Game Pass
+
+Todo se cambia en [`personalizar.psd1`](personalizar.psd1).
+
+## Qué necesitas
+
+- Un PC con Windows y unos 30 GB libres
+- Un USB de 16 GB, un hub USB-C y, mejor, un teclado
+- Una licencia de Windows 10. Aquí no hay ninguna ni se activa nada
+- Copia de tus partidas: instalar Windows en el disco interno **borra SteamOS**
+
+## 1. Crear la ISO
+
+1. Descarga Windows 10 de 64 bits de [la página de Microsoft](https://www.microsoft.com/software-download/windows10).
+   Desde Windows te dará la herramienta de creación: elige «Crear medios para otro PC» y «Archivo ISO».
+2. Descarga los drivers de tu modelo (LCD u OLED) de
+   [la página de Valve](https://help.steampowered.com/en/faqs/view/6121-ECCD-D643-BAA8) y deja
+   los `.zip` tal cual en `windows\drivers`.
+3. Abre PowerShell como administrador en esta carpeta:
+
+       Set-ExecutionPolicy -Scope Process Bypass
+       .\Crear-ISO.ps1 -Iso C:\Users\TU_USUARIO\Downloads\Windows.iso
+
+Si un driver no trae `.inf`, el programa avisa. Se instala a mano después, desde
+`C:\DeckWindows\drivers`. Pasa con los que solo vienen como `setup.exe`.
+
+## 2. Instalar en la Deck
+
+1. Actualiza SteamOS antes de borrarlo: así actualizas también la BIOS.
+2. Graba `Windows10-Deck.iso` en el USB con [Rufus](https://rufus.ie).
+3. Con la Deck apagada, mantén **Volumen −** y pulsa **Encendido**. Elige el USB.
+4. La pantalla sale girada: es normal hasta el primer inicio.
+5. Elige el disco con cuidado. Ese paso no está automatizado a propósito.
+6. Crea una cuenta local sin contraseña si quieres que entre sola en el modo juego.
+
+En el primer inicio endereza la pantalla, instala Discord y pregunta si quieres arrancar en
+modo juego. Conecta el Wi-Fi antes de abrir Steam.
+
+En el escritorio quedan **Modo juego**, para entrar, y **Cambiar arranque**, para elegir cómo
+enciende. Lo que haya pasado al instalar los programas está en `C:\DeckWindows\preparar.log`.
+
+## GTA Online
+
+En SteamOS no se puede jugar porque Rockstar no admite ahí BattlEye. En Windows sí.
+
+- **La primera vez, ábrelo desde el escritorio.** El launcher de Rockstar pide iniciar sesión y
+  BattlEye pide permiso de administrador para instalarse.
+- Deja BattlEye activado en el launcher de Rockstar (Ajustes > GTA V).
+- **No actives el modo de prueba de firmas de Windows** (`testsigning`) para instalar un driver:
+  BattlEye no arranca así. Esta ISO solo acepta drivers firmados.
+- Los mods, solo en el modo historia y con BattlEye desactivado.
+- Cuidado con las herramientas que controlan el ventilador o los vatios, como Steam Deck Tools:
+  usan drivers de bajo nivel y [avisan de problemas con anti-cheats](https://steam-deck-tools.ayufan.dev/#anti-cheat-and-antivirus-software).
+- Si el launcher de Rockstar se comporta raro en modo juego, pon `EscritorioDetras = $true`.
+- Ocupa más de 100 GB.
+
+No he encontrado que GTA Online pida Secure Boot. Otros juegos sí (Battlefield 6, los últimos Call of
+Duty), y la Deck lo trae desactivado. Existe
+[DeckSecureBoot](https://github.com/downthecrop/DeckSecureBoot), no oficial, que avisa de fallos
+de sonido con Windows en la Deck LCD.
+
+## Cambiar cosas después
+
+Edita `personalizar.psd1` y, en la Deck, ejecuta `.\Aplicar.ps1` como administrador. No hace
+falta reinstalar. Los programas, las apps que se quitan y Edge solo cambian en una ISO nueva.
+
+## Problemas frecuentes
+
+**Pantalla negra al arrancar en modo juego.** Espera 90 segundos: si Steam no aparece, sale el
+escritorio. Si no, Ctrl+Alt+Supr > Administrador de tareas > Ejecutar nueva tarea:
+
+    reg delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f
+
+y reinicia.
+
+**Game Pass, la barra de juegos o el teclado táctil no van en modo juego.** Necesitan el
+escritorio: pon `EscritorioDetras = $true`. Gasta más memoria.
+
+**Ha vuelto Edge.** Puede traerlo una actualización de Windows. Firefox sigue de predeterminado.
+
+**Actualizaciones de seguridad.** Windows 10 solo las recibe apuntándose al
+[programa ESU](https://www.microsoft.com/windows/extended-security-updates), hasta el 12 de
+octubre de 2027. Está en Configuración > Actualización y seguridad.
+
+## Desarrollo
+
+- `Crear-ISO.ps1` y `lib.ps1` crean la ISO. `Aplicar.ps1` actualiza una Deck ya instalada.
+- `imagen/` es lo que acaba en `C:\DeckWindows`.
+- `modo-juego/` es el código de `imagen/deck-modo.exe`.
+
+      cargo build --release --target x86_64-pc-windows-gnu   # y copiar el .exe a imagen/
+      pwsh tests/probar.ps1                                  # no necesita Windows
+
+La ISO no se puede publicar: Windows es de Microsoft. `.gitignore` evita subirla por error.
