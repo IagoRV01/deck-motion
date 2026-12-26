@@ -1,0 +1,37 @@
+﻿# Instala los programas y crea los accesos directos. Lo lanza SetupComplete.cmd como SYSTEM.
+$raiz = 'C:\DeckWindows'
+Start-Transcript -Path "$raiz\preparar.log" | Out-Null
+$cfg = Import-PowerShellDataFile -LiteralPath "$raiz\personalizar.psd1"
+
+foreach ($p in $cfg.Programas | Where-Object { -not $_.PorUsuario }) {
+    $exe = "$raiz\programas\$($p.Nombre).exe"
+    if (-not (Test-Path -LiteralPath $exe)) { continue }
+    Write-Output "Instalando $($p.Nombre)"
+    try {
+        # Con límite: un instalador colgado dejaría Windows sin terminar de arrancar.
+        $proceso = Start-Process -FilePath $exe -ArgumentList $p.Argumentos -PassThru
+        if (-not $proceso.WaitForExit(300000)) { Write-Output 'Sigue abierto tras 5 minutos.' }
+    } catch { Write-Output "Ha fallado: $_" }
+}
+
+if (Test-Path -LiteralPath "$raiz\fastfetch\fastfetch.exe") {
+    # Se lee sin expandir para no estropear entradas como %SystemRoot%.
+    $entorno = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)
+    $path = $entorno.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+    if ($path -notlike "*$raiz\fastfetch*") {
+        $entorno.SetValue('Path', "$($path.TrimEnd(';'));$raiz\fastfetch", 'ExpandString')
+    }
+    $entorno.Close()
+}
+
+$shell = New-Object -ComObject WScript.Shell
+foreach ($a in @(
+        @{ Nombre = 'Modo juego'; Orden = 'juego'; Icono = 'imageres.dll,18' },
+        @{ Nombre = 'Cambiar arranque'; Orden = 'arranque'; Icono = 'imageres.dll,100' })) {
+    $lnk = $shell.CreateShortcut("$env:PUBLIC\Desktop\$($a.Nombre).lnk")
+    $lnk.TargetPath = "$raiz\deck-modo.exe"
+    $lnk.Arguments = $a.Orden
+    $lnk.IconLocation = $a.Icono
+    $lnk.Save()
+}
+Stop-Transcript | Out-Null
