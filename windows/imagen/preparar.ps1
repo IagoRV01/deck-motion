@@ -14,6 +14,8 @@ foreach ($p in $cfg.Programas | Where-Object { -not $_.PorUsuario }) {
     } catch { Write-Output "Ha fallado: $_" }
 }
 
+& "$raiz\cristal-firefox.ps1" -Activo $cfg.Cristal
+
 if (Test-Path -LiteralPath "$raiz\fastfetch\fastfetch.exe") {
     # Se lee sin expandir para no estropear entradas como %SystemRoot%.
     $entorno = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)
@@ -26,12 +28,14 @@ if (Test-Path -LiteralPath "$raiz\fastfetch\fastfetch.exe") {
 
 $shell = New-Object -ComObject WScript.Shell
 foreach ($a in @(
-        @{ Nombre = 'Modo juego'; Orden = 'juego'; Icono = 'imageres.dll,18' },
-        @{ Nombre = 'Cambiar arranque'; Orden = 'arranque'; Icono = 'imageres.dll,100' })) {
-    $lnk = $shell.CreateShortcut("$env:PUBLIC\Desktop\$($a.Nombre).lnk")
-    $lnk.TargetPath = "$raiz\deck-modo.exe"
-    $lnk.Arguments = $a.Orden
-    $lnk.IconLocation = $a.Icono
-    $lnk.Save()
+        @{ Nombre = 'Modo juego'; Orden = 'juego'; Icono = 'modo-juego' },
+        @{ Nombre = 'Cambiar arranque'; Orden = 'arranque'; Icono = 'cambiar-arranque' })) {
+    foreach ($sitio in "$env:PUBLIC\Desktop", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs") {
+        $lnk = $shell.CreateShortcut("$sitio\$($a.Nombre).lnk")
+        $lnk.TargetPath = "$raiz\deck-modo.exe"
+        $lnk.Arguments = $a.Orden
+        $lnk.IconLocation = "$raiz\iconos\$($a.Icono).ico"
+        $lnk.Save()
+    }
 }
 Stop-Transcript | Out-Null

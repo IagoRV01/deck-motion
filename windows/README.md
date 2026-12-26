@@ -4,14 +4,18 @@ Convierte la ISO oficial de Windows 10 en una preparada para la Deck: con driver
 programas y un modo juego que arranca directo en Steam, sin cargar el escritorio.
 
 > **Sin probar todavía en una Deck.** El modo juego se ha probado en Wine con un Steam
-> simulado y el constructor, con las herramientas de Windows simuladas.
+> simulado; el constructor, con las herramientas de Windows simuladas; y las pestañas de cristal, en
+> Firefox 162 para Linux.
 
 ## Qué trae
 
 - **Modo juego** en Rust: sustituye al escritorio y lo carga al salir de Big Picture. Si Steam
   falla o no aparece, el escritorio sale igualmente
 - **Steam, Firefox (predeterminado), Discord y Fastfetch**. Edge y OneDrive, fuera
-- **Tres temas**: noche, neón y ámbar
+- **Estilo Wii**: ventanas blancas y celestes, letra redondeada y pestañas de Firefox en forma de
+  píldora. También hay temas noche, neón y ámbar, y el fondo se elige aparte
+- **Cristal** en la barra de tareas, el menú Inicio, la consola y Firefox
+- Los programas anclados en la barra de tareas, cada uno con su icono
 - Sin aplicaciones de relleno ni servicios que solo gastan memoria
 - Defender, Windows Update, la Store y Xbox se quedan: los usan los anti-cheats y Game Pass
 
@@ -79,7 +83,16 @@ de sonido con Windows en la Deck LCD.
 Edita `personalizar.psd1` y, en la Deck, ejecuta `.\Aplicar.ps1` como administrador. No hace
 falta reinstalar. Los programas, las apps que se quitan y Edge solo cambian en una ISO nueva.
 
+## Hasta dónde llega el cristal
+
+Windows 10 no permite poner cristal ni esquinas redondas en todas las ventanas. Los programas que
+lo hacen modifican el compositor de Windows, y con BattlEye eso es mala idea: Tarkov, por ejemplo,
+[no arranca con DWM_lut abierto](https://insider-gaming.com/tarkov-devs-block-filters/). Aquí solo se
+usan ajustes de Windows y de Firefox.
+
 ## Problemas frecuentes
+
+**Alguna ventana muestra mal las letras.** Pon `Letra = ''` y ejecuta `Aplicar.ps1`: vuelve Segoe UI.
 
 **Pantalla negra al arrancar en modo juego.** Espera 90 segundos: si Steam no aparece, sale el
 escritorio. Si no, Ctrl+Alt+Supr > Administrador de tareas > Ejecutar nueva tarea:
@@ -105,5 +118,8 @@ octubre de 2027. Está en Configuración > Actualización y seguridad.
 
       cargo build --release --target x86_64-pc-windows-gnu   # y copiar el .exe a imagen/
       pwsh tests/probar.ps1                                  # no necesita Windows
+
+La letra es [M PLUS Rounded 1c](https://github.com/google/fonts/tree/main/ofl/mplusrounded1c), con
+[licencia OFL](imagen/fuentes/OFL.txt).
 
 La ISO no se puede publicar: Windows es de Microsoft. `.gitignore` evita subirla por error.

@@ -1,0 +1,40 @@
+/* Pestañas y barras de Firefox. En claro, estilo Wii: píldoras blancas de cristal con borde
+   celeste. En oscuro, cristal sobre el fondo de pantalla, copiado como actual.jpg. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --barra: repeating-linear-gradient(#ffffff70 0 2px, transparent 2px 4px), linear-gradient(#f7f9fa, #dce4e9);
+    --linea: #34b6e4;
+    --vidrio: linear-gradient(#ffffffd9, #ffffff59 48%, #dfe8ed80 52%, #ffffffa6);
+    --vidrio-activo: linear-gradient(#fff, #f4fbfe 48%, #dff3fb 52%, #f6fcff);
+    --borde: inset 0 0 0 1.5px #b9c6ce, inset 0 2px 2px #fff;
+    --borde-activo: inset 0 0 0 2px #34b6e4, inset 0 3px 2px #fff, 0 0 7px #34b6e48c;
+    --sombra: 0 2px 4px #4b63702e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --barra: url("../temas/actual.jpg") center 88% / cover;
+      --linea: #ffffff2e;
+      --vidrio: linear-gradient(#ffffff38, #ffffff0f 45%, #ffffff1f);
+      --vidrio-activo: linear-gradient(#ffffff70, #ffffff2e 45%, #ffffff52);
+      --borde: inset 0 1.5px 1px #ffffff80, inset 0 0 0 1px #ffffff2e;
+      --borde-activo: inset 0 1.5px 1px #ffffffb3, inset 0 0 0 1px #ffffff66;
+      --sombra: 0 2px 8px #0008;
+    }
+  }
+  #navigator-toolbox { background: var(--barra) !important; border-bottom: 2px solid var(--linea) !important; }
+  #TabsToolbar, #nav-bar, #PersonalToolbar, #titlebar { background: transparent !important; }
+  #nav-bar, #PersonalToolbar { box-shadow: none !important; border-top: 0 !important; }
+  .tab-background, .urlbar-background, #urlbar-background, #searchbar {
+    background: var(--vidrio) !important;
+    border: 0 !important;
+    border-radius: 99px !important;
+    box-shadow: var(--borde), var(--sombra) !important;
+    outline: 0 !important;
+    backdrop-filter: blur(10px) saturate(1.7);
+  }
+  .tab-content { padding-inline: 14px 8px !important; }
+  .tabbrowser-tab:hover .tab-background, .tab-background[selected] {
+    background: var(--vidrio-activo) !important;
+    box-shadow: var(--borde-activo), var(--sombra) !important;
+  }
+}

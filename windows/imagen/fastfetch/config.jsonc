@@ -1,6 +1,6 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": { "type": "file-raw", "source": "C:/DeckWindows/fastfetch/logo.txt", "position": "top" },
+  "logo": { "type": "builtin", "source": "Windows 10" },
   "display": { "separator": "  " },
-  "modules": ["title", "separator", "os", "kernel", "uptime", "display", "cpu", "gpu", "memory", "disk", "battery", "break", "colors"]
+  "modules": ["title", "separator", "os", "host", "kernel", "uptime", "display", "cpu", "gpu", "memory", "disk", "battery", "break", "colors"]
 }

@@ -108,12 +108,15 @@ try {
     Copy-Item -LiteralPath $sueltos -Destination (Join-Path $destino 'drivers') -Recurse
     Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $destino 'fastfetch') -Force
     Copy-Item -Path (Join-Path $destino 'temas\*.theme') -Destination (Join-Path $montaje 'Windows\Resources\Themes')
+    Copy-Item -Path (Join-Path $destino 'fuentes\*.ttf') -Destination (Join-Path $montaje 'Windows\Fonts')
     foreach ($c in @(
             @{ De = 'SetupComplete.cmd'; A = 'Windows\Setup\Scripts' },
-            @{ De = 'fastfetch\config.jsonc'; A = 'Users\Default\.config\fastfetch' })) {
+            @{ De = 'fastfetch\config.jsonc'; A = 'Users\Default\.config\fastfetch' },
+            @{ De = 'barra-de-tareas.xml'; A = 'Users\Default\AppData\Local\Microsoft\Windows\Shell'; Como = 'LayoutModification.xml' })) {
         $a = Join-Path $montaje $c.A
         New-Item -ItemType Directory -Path $a -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $destino $c.De) -Destination $a
+        if ($c.Como) { $a = Join-Path $a $c.Como }
+        Copy-Item -LiteralPath (Join-Path $destino $c.De) -Destination $a -Force
     }
     & dism.exe /English "/Image:$montaje" "/Import-DefaultAppAssociations:$(Join-Path $destino 'navegador.xml')" | Out-Null
     if ($LASTEXITCODE) { throw "No se ha podido poner Firefox como predeterminado (dism: $LASTEXITCODE)." }
@@ -129,6 +132,10 @@ try {
     Set-Ajustes (Get-Ajustes $cfg $soft $sis $usu)
     $run = "$usu\Microsoft\Windows\CurrentVersion"
     Set-Ajustes (New-Ajuste "$run\RunOnce" 'DeckWindows' 'C:\DeckWindows\deck-modo.exe bienvenida' 'REG_SZ')
+    # RunOnce va después de aplicar el tema, que si no volvería a cambiar estos colores.
+    if (Test-Path -LiteralPath (Join-Path $destino "temas\$($cfg.Tema).reg")) {
+        Set-Ajustes (New-Ajuste "$run\RunOnce" 'DeckColores' "reg.exe import C:\DeckWindows\temas\$($cfg.Tema).reg" 'REG_SZ')
+    }
     if ($cfg.QuitarOneDrive) { Invoke-Reg delete "$run\Run" /v OneDriveSetup /f | Out-Null }
     if ($cfg.QuitarEdge) { Remove-Edge $montaje $soft $sis }
     Close-Colmenas $colmenas

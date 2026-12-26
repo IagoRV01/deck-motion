@@ -3,3 +3,7 @@
 *.cmd text eol=crlf
 *.theme -text
 *.exe binary
+*.reg -text
+*.ttf binary
+*.ico binary
+*.jpg binary

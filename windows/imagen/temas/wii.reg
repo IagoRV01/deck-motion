@@ -1,0 +1,9 @@
+Windows Registry Editor Version 5.00
+
+; Barras de titulo blancas con borde celeste. Los colores van como AABBGGRR y AARRGGBB.
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM]
+"ColorPrevalence"=dword:00000001
+"AccentColor"=dword:fff9f7f4
+"AccentColorInactive"=dword:fff0ece8
+"ColorizationColor"=dword:c434b6e4
+"ColorizationAfterglow"=dword:c434b6e4

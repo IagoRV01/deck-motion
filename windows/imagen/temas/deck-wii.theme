@@ -1,0 +1,25 @@
+[Theme]
+DisplayName=Deck Wii
+
+[Control Panel\Desktop]
+Wallpaper=C:\DeckWindows\temas\noche.jpg
+TileWallpaper=0
+WallpaperStyle=10
+
+[Control Panel\Colors]
+Hilight=52 182 228
+HilightText=255 255 255
+HotTrackingColor=20 135 196
+MenuHilight=52 182 228
+
+[VisualStyles]
+Path=%SystemRoot%\resources\themes\Aero\Aero.msstyles
+ColorStyle=NormalColor
+Size=NormalSize
+AutoColorization=0
+ColorizationColor=0xC434B6E4
+SystemMode=Light
+AppMode=Light
+
+[MasterThemeSelector]
+MTSM=RJSPBS

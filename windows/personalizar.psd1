@@ -5,8 +5,19 @@
     # Tal como la llama la ISO: 'Windows 10 Home', 'Windows 10 Pro'...
     Edicion = 'Windows 10 Pro'
 
-    # noche, neon o ambar. Cada tema es imagen\temas\deck-NOMBRE.theme más NOMBRE.jpg.
-    Tema = 'noche'
+    # Colores de las ventanas: wii (blanco y celeste), noche, neon o ambar.
+    Tema = 'wii'
+
+    # Fondo de pantalla, aparte del tema: noche, neon o ambar (imagen\temas\NOMBRE.jpg).
+    Fondo = 'noche'
+
+    # Letra de todo el sistema. Con '' se queda la de Windows (Segoe UI).
+    Letra = 'Rounded Mplus 1c'
+
+    # Cristal en la barra de tareas, el menú Inicio, la consola y las pestañas de Firefox.
+    # Solo usa ajustes de Windows y de Firefox: nada que se meta en otros programas, porque
+    # eso puede impedir que arranquen juegos con BattlEye.
+    Cristal = $true
 
     ModoJuego = @{
         # $false ahorra la memoria del escritorio mientras juegas. Con $true funcionan

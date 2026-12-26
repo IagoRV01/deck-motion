@@ -47,9 +47,15 @@ function New-Ajuste($Clave, $Nombre, $Valor, $Tipo = 'REG_DWORD') {
     [pscustomobject]@{ Clave = $Clave; Nombre = $Nombre; Valor = $Valor; Tipo = $Tipo }
 }
 
+function Test-TemaClaro([string]$Tema) {
+    [bool](Select-String -LiteralPath (Join-Path $PSScriptRoot "imagen\temas\deck-$Tema.theme") -Pattern '^SystemMode=Light' -Quiet)
+}
+
 # Las tres claves son las de la imagen montada o, desde Aplicar.ps1, las del Windows en marcha.
 function Get-Ajustes($Cfg, [string]$Soft, [string]$Sis, [string]$Usu) {
     $tema = $Cfg.Tema
+    $claro = [int](Test-TemaClaro $tema)
+    $cristal = [int][bool]$Cfg.Cristal
     $cv = "$Usu\Microsoft\Windows\CurrentVersion"
 
     # Sistema: sin apps patrocinadas ni inicio rápido, y con el reloj en UTC como SteamOS.
@@ -57,16 +63,21 @@ function Get-Ajustes($Cfg, [string]$Soft, [string]$Sis, [string]$Usu) {
     New-Ajuste "$Soft\Policies\Microsoft\Windows\DataCollection" 'AllowTelemetry' 1
     New-Ajuste "$Soft\Policies\Microsoft\Windows\Windows Search" 'AllowCortana' 0
     New-Ajuste "$Soft\Policies\Microsoft\Windows\System" 'DisableAcrylicBackgroundOnLogon' 1
-    New-Ajuste "$Soft\Microsoft\Windows\CurrentVersion\PersonalizationCSP" 'LockScreenImagePath' "C:\DeckWindows\temas\$tema.jpg" 'REG_SZ'
+    New-Ajuste "$Soft\Microsoft\Windows\CurrentVersion\PersonalizationCSP" 'LockScreenImagePath' "C:\DeckWindows\temas\$($Cfg.Fondo).jpg" 'REG_SZ'
     New-Ajuste "$Soft\Microsoft\Windows\CurrentVersion\PersonalizationCSP" 'LockScreenImageStatus' 1
     New-Ajuste "$Sis\Control\TimeZoneInformation" 'RealTimeIsUniversal' 1
     New-Ajuste "$Sis\Control\Session Manager\Power" 'HiberbootEnabled' 0
 
     # Usuario: se aplica a cada cuenta nueva.
     New-Ajuste "$Usu\Policies\Microsoft\Windows\Personalization" 'ThemeFile' "C:\Windows\Resources\Themes\deck-$tema.theme" 'REG_SZ'
-    New-Ajuste "$cv\Themes\Personalize" 'AppsUseLightTheme' 0
-    New-Ajuste "$cv\Themes\Personalize" 'SystemUsesLightTheme' 0
-    New-Ajuste "$cv\Themes\Personalize" 'ColorPrevalence' 1
+    New-Ajuste "$cv\Themes\Personalize" 'AppsUseLightTheme' $claro
+    New-Ajuste "$cv\Themes\Personalize" 'SystemUsesLightTheme' $claro
+    # Con cristal se ve el fondo a través de la barra; sin él, lleva el color del tema.
+    New-Ajuste "$cv\Themes\Personalize" 'EnableTransparency' $cristal
+    New-Ajuste "$cv\Themes\Personalize" 'ColorPrevalence' (1 - $cristal)
+    New-Ajuste "$Soft\Microsoft\Windows\CurrentVersion\Explorer\Advanced" 'UseOLEDTaskbarTransparency' $cristal
+    # Opacidad de la consola, de 77 a 255.
+    New-Ajuste "$($Usu -replace '\\Software$')\Console" 'WindowAlpha' $(if ($cristal) { 218 } else { 255 })
     New-Ajuste "$cv\Explorer\Advanced" 'HideFileExt' 0
     New-Ajuste "$cv\Explorer\Advanced" 'ShowTaskViewButton' 0
     New-Ajuste "$cv\Search" 'SearchboxTaskbarMode' 0
@@ -76,6 +87,21 @@ function Get-Ajustes($Cfg, [string]$Soft, [string]$Sis, [string]$Usu) {
     New-Ajuste "$cv\ContentDeliveryManager" 'SubscribedContent-338388Enabled' 0
     New-Ajuste "$Usu\Microsoft\GameBar" 'AutoGameModeEnabled' 1
     New-Ajuste "$cv\BackgroundAccessApplications" 'GlobalUserDisabled' 1
+
+    # Las ventanas que piden Segoe UI reciben la letra elegida. Hay que vaciar sus entradas
+    # porque Windows solo sustituye una letra que no encuentra. Los ficheros no se tocan.
+    $nt = "$Soft\Microsoft\Windows NT\CurrentVersion"
+    foreach ($f in @(
+            @('Segoe UI (TrueType)', 'segoeui.ttf'), @('Segoe UI Bold (TrueType)', 'segoeuib.ttf'),
+            @('Segoe UI Italic (TrueType)', 'segoeuii.ttf'), @('Segoe UI Bold Italic (TrueType)', 'segoeuiz.ttf'))) {
+        New-Ajuste "$nt\Fonts" $f[0] $(if ($Cfg.Letra) { '' } else { $f[1] }) 'REG_SZ'
+    }
+    New-Ajuste "$nt\Fonts" 'Rounded Mplus 1c (TrueType)' 'deck-Regular.ttf' 'REG_SZ'
+    New-Ajuste "$nt\Fonts" 'Rounded Mplus 1c Bold (TrueType)' 'deck-Bold.ttf' 'REG_SZ'
+    if ($Cfg.Letra) { New-Ajuste "$nt\FontSubstitutes" 'Segoe UI' $Cfg.Letra 'REG_SZ' }
+
+    # Las barras de título con color propio las pone después NOMBRE.reg, si el tema lo trae.
+    New-Ajuste "$Usu\Microsoft\Windows\DWM" 'ColorPrevalence' 0
 
     foreach ($s in $Cfg.QuitarServicios) { New-Ajuste "$Sis\Services\$s" 'Start' 4 }
     if ($Cfg.QuitarEdge) { New-Ajuste "$Soft\Microsoft\EdgeUpdate" 'DoNotUpdateToEdgeWithChromium' 1 }
@@ -92,7 +118,9 @@ function Set-Ajustes($Ajustes) {
     foreach ($a in $Ajustes) {
         # Un servicio que no está en esta edición no se crea a medias.
         if ($a.Clave -like '*\Services\*' -and -not (Invoke-Reg query $a.Clave)) { continue }
-        if (-not (Invoke-Reg add $a.Clave /v $a.Nombre /t $a.Tipo /d $a.Valor /f)) {
+        # PowerShell 5.1 se come los argumentos vacíos: sin /d, reg.exe escribe un valor vacío.
+        $valor = @(if ("$($a.Valor)") { '/d', $a.Valor })
+        if (-not (Invoke-Reg add $a.Clave /v $a.Nombre /t $a.Tipo @valor /f)) {
             throw "No se ha podido escribir $($a.Clave)\$($a.Nombre)."
         }
     }
@@ -158,9 +186,19 @@ function Copy-Imagen([string]$Repo, $Cfg, [string]$Destino) {
     if (-not (Test-Path -LiteralPath (Join-Path $Repo "imagen\temas\deck-$($Cfg.Tema).theme"))) {
         throw "No existe el tema '$($Cfg.Tema)'."
     }
+    if (-not (Test-Path -LiteralPath (Join-Path $Repo "imagen\temas\$($Cfg.Fondo).jpg"))) {
+        throw "No existe el fondo '$($Cfg.Fondo)'."
+    }
     New-Item -ItemType Directory -Path $Destino -Force | Out-Null
     Copy-Item -Path (Join-Path $Repo 'imagen\*') -Destination $Destino -Recurse -Force
     Copy-Item -LiteralPath (Join-Path $Repo 'personalizar.psd1') -Destination $Destino -Force
+    # El cristal de Firefox usa siempre este nombre, sea cual sea el fondo.
+    Copy-Item -LiteralPath (Join-Path $Repo "imagen\temas\$($Cfg.Fondo).jpg") -Destination (Join-Path $Destino 'temas\actual.jpg') -Force
+    # El tema elegido lleva el fondo elegido. Latin1 conserva las tildes del fichero.
+    $tema = Join-Path (Resolve-Path -LiteralPath $Destino).ProviderPath "temas\deck-$($Cfg.Tema).theme"
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    $texto = [IO.File]::ReadAllText($tema, $latin1) -replace '(?m)^Wallpaper=[^\r\n]*', "Wallpaper=C:\DeckWindows\temas\$($Cfg.Fondo).jpg"
+    [IO.File]::WriteAllText($tema, $texto, $latin1)
     Get-ModoIni $Cfg | Out-File -LiteralPath (Join-Path $Destino 'modo.ini') -Encoding utf8
 }
 

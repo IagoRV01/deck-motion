@@ -42,7 +42,7 @@ function global:Export-WindowsImage {
 }
 function global:Mount-WindowsImage {
     param($ImagePath, $Index, $Path)
-    foreach ($d in 'Windows/Resources/Themes', 'Windows/System32/config', 'Users/Default', 'Program Files (x86)/Microsoft/Edge/Application',
+    foreach ($d in 'Windows/Resources/Themes', 'Windows/System32/config', 'Windows/Fonts', 'Users/Default', 'Program Files (x86)/Microsoft/Edge/Application',
         'Program Files (x86)/Microsoft/EdgeUpdate', 'Program Files (x86)/Otro') { New-Item -ItemType Directory "$Path/$d" -Force | Out-Null }
 }
 function global:Dismount-WindowsImage {
@@ -112,6 +112,14 @@ try {
     Comprobar 'lleva Fastfetch y su configuración' ((Test-Path "$d/fastfetch/fastfetch.exe") -and (Test-Path "$global:foto/Users/Default/.config/fastfetch/config.jsonc"))
     Comprobar 'lleva el modo juego' ((Test-Path "$d/deck-modo.exe") -and (Test-Path "$d/modo.ini"))
     Comprobar 'lleva SetupComplete y los temas' ((Test-Path "$global:foto/Windows/Setup/Scripts/SetupComplete.cmd") -and (Test-Path "$global:foto/Windows/Resources/Themes/deck-$($cfg.Tema).theme"))
+    Comprobar 'ancla los programas en la barra' (Test-Path "$global:foto/Users/Default/AppData/Local/Microsoft/Windows/Shell/LayoutModification.xml")
+    Comprobar 'el fondo del cristal es el elegido' ((Get-Item "$d/temas/actual.jpg").Length -eq (Get-Item "$repo/imagen/temas/$($cfg.Fondo).jpg").Length)
+    Comprobar 'aplica el cristal' (Hecho "reg add *EnableTransparency*/d $([int]$cfg.Cristal) *")
+    $tema = Get-Content "$global:foto/Windows/Resources/Themes/deck-$($cfg.Tema).theme"
+    Comprobar 'el tema lleva el fondo elegido' ($tema -contains "Wallpaper=C:\DeckWindows\temas\$($cfg.Fondo).jpg")
+    Comprobar 'lleva la letra redondeada' ((Test-Path "$global:foto/Windows/Fonts/deck-Regular.ttf") -and (Hecho "reg add *FontSubstitutes /v Segoe UI*$($cfg.Letra)*"))
+    Comprobar 'vacía Segoe UI sin borrar ficheros' (Hecho 'reg add *Fonts /v Segoe UI (TrueType) /t REG_SZ /f')
+    Comprobar 'pone los colores de ventana tras el tema' ((Hecho 'reg add *RunOnce /v DeckColores*') -eq (Test-Path "$repo/imagen/temas/$($cfg.Tema).reg"))
     Comprobar 'quita Edge y nada más' (-not (Test-Path "$global:foto/Program Files (x86)/Microsoft/Edge") -and (Test-Path "$global:foto/Program Files (x86)/Otro"))
     Comprobar 'pone Firefox por defecto' (Hecho 'dism *Import-DefaultAppAssociations*')
     Comprobar 'no crea servicios que no existen' ((Hecho 'reg add *Services\DiagTrack*') -and -not (Hecho 'reg add *Services\Fax*'))
