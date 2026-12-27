@@ -3,6 +3,7 @@
 
 pub type Color = [f32; 3];
 pub const BLANCO: Color = [1.0; 3];
+const SOMBRA: Color = [0.3, 0.38, 0.5];
 
 /// Lo que se ve detrás del cristal, en coordenadas de pantalla.
 pub struct Fondo {
@@ -168,8 +169,13 @@ impl Vidrio {
         c = c.map(|v| (gris + (v - gris) * 1.35).clamp(0.0, 1.0));
         c = mezclar(c, self.tinte, self.fuerza);
 
+        // Sobre algo claro el reflejo blanco no se ve: ahí el cristal se nota por su sombra.
+        let dentro = -b.d / self.escala;
+        let claridad = ((luz(c) - 0.6) / 0.4).clamp(0.0, 1.0);
+        c = mezclar(c, SOMBRA, claridad * (0.13 + 0.42 * (-dentro.max(0.0) / 4.0).exp()));
+
         // Reflejo: la luz llega de arriba a la izquierda y sale por la esquina contraria.
-        let (dentro, cara) = (-b.d / self.escala, (b.n.0 * 0.5 + b.n.1 * 0.866).abs());
+        let cara = (b.n.0 * 0.5 + b.n.1 * 0.866).abs();
         let filo = (1.35 - (dentro - 1.0).abs()).clamp(0.0, 1.0);
         c = mezclar(c, BLANCO, filo * (0.16 + 0.74 * cara.powi(3)));
         mezclar(c, BLANCO, (-dentro.max(0.0) / 3.5).exp() * 0.16 * cara)
@@ -198,6 +204,14 @@ mod tests {
         let (f, v) = (rampa(), Vidrio::nuevo(20.0, 20.0, 0.0, true, 0.0, 1.0));
         let b = forma(6.0, 50.0, 200.0, 100.0, 20.0);
         assert!(v.color(&f, 6.0, 50.0, b)[1] > f.nitido(12.0, 50.0)[1]);
+    }
+
+    #[test]
+    fn se_distingue_sobre_blanco() {
+        let f = Fondo::nuevo(0, 0, 200, 100, vec![0xFFFFFF; 200 * 100]);
+        let v = Vidrio::nuevo(13.0, 15.0, 0.6, true, 0.14, 1.0);
+        let en = |y| luz(v.color(&f, 100.0, y, forma(100.0, y, 200.0, 100.0, 20.0)));
+        assert!(en(50.0) < 0.95 && en(3.5) < en(50.0) - 0.05);
     }
 
     #[test]
