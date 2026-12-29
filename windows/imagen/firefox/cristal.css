@@ -1,0 +1,43 @@
+/* Cristal líquido en Firefox: las barras dejan ver el fondo de pantalla (copiado como actual.jpg)
+   y las pestañas son gotas transparentes con el reflejo en el filo. Igual en claro y en oscuro,
+   con letras blancas: los fondos que trae la ISO son oscuros. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --filo: inset 1.3px 1.3px 1px -0.4px #ffffffe6, inset -1.3px -1.3px 1px -0.4px #ffffffa6,
+      inset 0 0 0 0.8px #ffffff40, inset 0 7px 9px -7px #ffffff73;
+    --sombra: 0 2px 10px #0000004d;
+  }
+  #navigator-toolbox {
+    color-scheme: dark;
+    color: #fff !important;
+    --toolbar-color: #fff;
+    --toolbarbutton-icon-fill: #fff;
+    --toolbar-field-color: #fff;
+    --toolbar-field-focus-color: #fff;
+    --tab-selected-textcolor: #fff;
+    background: url("../temas/actual.jpg") center 88% / cover !important;
+    border-bottom: 1px solid #ffffff40 !important;
+  }
+  #TabsToolbar, #nav-bar, #PersonalToolbar, #titlebar {
+    background: transparent !important;
+    color: #fff !important;
+  }
+  #nav-bar, #PersonalToolbar { box-shadow: none !important; border-top: 0 !important; }
+  .tab-background, .urlbar-background, #urlbar-background, #searchbar {
+    background: linear-gradient(#ffffff14, #ffffff0a) !important;
+    border: 0 !important;
+    border-radius: 99px !important;
+    box-shadow: var(--filo), var(--sombra) !important;
+    outline: 0 !important;
+    backdrop-filter: blur(5px) saturate(1.6) brightness(1.12);
+  }
+  .tab-label, .tab-close-button, #urlbar-input { color: #fff !important; }
+  .tab-content { padding-inline: 14px 8px !important; }
+  .tabbrowser-tab:hover .tab-background { background: #ffffff29 !important; }
+  .tab-background[selected] { background: linear-gradient(#ffffff52, #ffffff33) !important; }
+  /* Con la lista de sugerencias abierta hay que poder leer encima de la página. */
+  #urlbar[breakout-extend] .urlbar-background, #urlbar[breakout-extend] #urlbar-background {
+    background: #18213af2 !important;
+    border-radius: 24px !important;
+  }
+}

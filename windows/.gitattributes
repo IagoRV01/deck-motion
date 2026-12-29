@@ -1,0 +1,9 @@
+*.ps1 text eol=crlf
+*.psd1 text eol=crlf
+*.cmd text eol=crlf
+*.theme -text
+*.exe binary
+*.reg -text
+*.ttf binary
+*.ico binary
+*.jpg binary

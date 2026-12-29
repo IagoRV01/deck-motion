@@ -1,0 +1,5 @@
+*.iso
+/drivers/*
+!/drivers/LEEME.txt
+/modo-juego/target/
+/cristal/target/

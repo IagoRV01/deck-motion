@@ -1,0 +1,19 @@
+[Theme]
+DisplayName=Deck noche
+
+[Control Panel\Desktop]
+Wallpaper=C:\DeckWindows\temas\noche.jpg
+TileWallpaper=0
+WallpaperStyle=10
+
+[VisualStyles]
+Path=%SystemRoot%\resources\themes\Aero\Aero.msstyles
+ColorStyle=NormalColor
+Size=NormalSize
+AutoColorization=0
+ColorizationColor=0xC42F6FDE
+SystemMode=Dark
+AppMode=Dark
+
+[MasterThemeSelector]
+MTSM=RJSPBS

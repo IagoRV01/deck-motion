@@ -1,0 +1,2 @@
+Deja aquí los .zip de drivers de Valve para tu modelo (LCD u OLED), sin descomprimir.
+También valen carpetas ya descomprimidas.
