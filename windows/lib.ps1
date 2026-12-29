@@ -87,7 +87,8 @@ function Get-Ajustes($Cfg, [string]$Soft, [string]$Sis, [string]$Usu) {
     New-Ajuste "$cv\Explorer\Advanced" 'HideFileExt' 0
     New-Ajuste "$cv\Explorer\Advanced" 'ShowTaskViewButton' 0
     New-Ajuste "$cv\Search" 'SearchboxTaskbarMode' 0
-    New-Ajuste "$cv\Feeds" 'ShellFeedsTaskbarViewMode' 2
+    # Noticias e intereses, con la política: Windows no deja cambiar el ajuste de cada cuenta.
+    New-Ajuste "$Soft\Policies\Microsoft\Windows\Windows Feeds" 'EnableFeeds' 0
     New-Ajuste "$cv\ContentDeliveryManager" 'SilentInstalledAppsEnabled' 0
     New-Ajuste "$cv\ContentDeliveryManager" 'SystemPaneSuggestionsEnabled' 0
     New-Ajuste "$cv\ContentDeliveryManager" 'SubscribedContent-338388Enabled' 0
@@ -120,7 +121,9 @@ function Invoke-Reg {
     -not $LASTEXITCODE
 }
 
-function Set-Ajustes($Ajustes) {
+# Windows protege algunos valores y la lista cambia. Uno que no se deja escribir no tira por la
+# borda la ISO entera: se avisa y se sigue, salvo que sea imprescindible.
+function Set-Ajustes($Ajustes, [switch]$Imprescindible) {
     foreach ($a in $Ajustes) {
         # Un servicio que no está en esta edición no se crea a medias.
         if ($a.Clave -like '*\Services\*' -and -not (Invoke-Reg query $a.Clave)) { continue }
@@ -128,7 +131,9 @@ function Set-Ajustes($Ajustes) {
         $valor = @(if ("$($a.Valor)") { '/d', $a.Valor })
         $nombre = @(if ($a.Nombre) { '/v', $a.Nombre } else { '/ve' })
         if (-not (Invoke-Reg add $a.Clave @nombre /t $a.Tipo @valor /f)) {
-            throw "No se ha podido escribir $($a.Clave)\$($a.Nombre)."
+            $fallo = "No se ha podido escribir $($a.Clave)\$($a.Nombre)."
+            if ($Imprescindible) { throw $fallo }
+            Write-Warning "$fallo Se sigue sin ese ajuste."
         }
     }
 }

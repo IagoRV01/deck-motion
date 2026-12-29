@@ -131,13 +131,15 @@ try {
     $soft, $sis, $usu = 'HKLM\DECK_SOFTWARE', 'HKLM\DECK_SYSTEM\ControlSet001', 'HKLM\DECK_USUARIO\Software'
     Set-Ajustes (Get-Ajustes $cfg $soft $sis $usu)
     $run = "$usu\Microsoft\Windows\CurrentVersion"
-    Set-Ajustes (New-Ajuste "$run\RunOnce" 'DeckWindows' 'C:\DeckWindows\deck-modo.exe bienvenida' 'REG_SZ')
+    Set-Ajustes (New-Ajuste "$run\RunOnce" 'DeckWindows' 'C:\DeckWindows\deck-modo.exe bienvenida' 'REG_SZ') -Imprescindible
     # RunOnce va después de aplicar el tema, que si no volvería a cambiar estos colores.
     if (Test-Path -LiteralPath (Join-Path $destino "temas\$($cfg.Tema).reg")) {
         Set-Ajustes (New-Ajuste "$run\RunOnce" 'DeckColores' "reg.exe import C:\DeckWindows\temas\$($cfg.Tema).reg" 'REG_SZ')
     }
     if ($cfg.QuitarOneDrive) { Invoke-Reg delete "$run\Run" /v OneDriveSetup /f | Out-Null }
-    if ($cfg.QuitarEdge) { Remove-Edge $montaje $soft $sis }
+    if ($cfg.QuitarEdge) {
+        try { Remove-Edge $montaje $soft $sis } catch { Write-Warning "Edge no se ha quitado del todo: $($_.Exception.Message)" }
+    }
     Close-Colmenas $colmenas
     $colmenas = @()
 

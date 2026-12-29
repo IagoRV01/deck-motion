@@ -125,12 +125,23 @@ try {
     Comprobar 'pone los colores de ventana tras el tema' ((Hecho 'reg add *RunOnce /v DeckColores*') -eq (Test-Path "$repo/imagen/temas/$($cfg.Tema).reg"))
     Comprobar 'quita Edge y nada más' (-not (Test-Path "$global:foto/Program Files (x86)/Microsoft/Edge") -and (Test-Path "$global:foto/Program Files (x86)/Otro"))
     Comprobar 'pone Firefox por defecto' (Hecho 'dism *Import-DefaultAppAssociations*')
+    Comprobar 'no toca lo que Windows protege' (-not ($global:hechos -match 'ShellFeedsTaskbarViewMode|TaskbarDa|UserChoice|UCPD'))
     Comprobar 'no crea servicios que no existen' ((Hecho 'reg add *Services\DiagTrack*') -and -not (Hecho 'reg add *Services\Fax*'))
     Comprobar 'no toca Defender, el arranque ni la firma de drivers' (-not ($global:hechos -match 'Defender|bcdedit|testsigning|DeviceGuard|BEService'))
     Comprobar 'cierra las tres colmenas antes de guardar' (@($global:hechos -like 'reg unload*').Count -eq 3 -and $global:hechos.FindLastIndex({ $args[0] -like 'reg unload*' }) -lt $global:hechos.IndexOf('desmontar imagen guardar=True'))
     Comprobar 'borra la carpeta temporal' (-not (Test-Path "$tmp/deck-windows"))
 
     Write-Host 'Cuando algo va mal'
+    $regNormal = ${function:global:reg.exe}
+    function global:reg.exe {
+        $global:hechos.Add("reg $args")
+        $global:LASTEXITCODE = [int]("$args" -like $global:bloqueado)
+    }
+    Preparar; $global:bloqueado = 'add *GameBar*'; Crear-Iso 'protegido' 6> $null 3> $null
+    Comprobar 'un ajuste protegido por Windows no para la ISO' ((Test-Path "$tmp/protegido.iso") -and (Hecho 'reg add *RunOnce /v DeckWindows*'))
+    Preparar; $global:bloqueado = 'add *RunOnce /v DeckWindows*'
+    Comprobar 'sin el primer inicio no hace la ISO' (Falla { Crear-Iso 'dos' } 'No se ha podido escribir')
+    ${function:global:reg.exe} = $regNormal
     Preparar; $global:firmante.Steam = 'Otro'
     Comprobar 'rechaza un instalador con otra firma' (Falla { Crear-Iso 'dos' } 'no lleva la firma')
     Preparar; $global:hash['.zip'] = 'otro'
